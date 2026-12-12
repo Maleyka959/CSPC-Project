@@ -19,6 +19,7 @@ from pathlib import Path
 from . import io_tabular as io
 from . import plots_tabular as plots
 from . import stats_models as sm
+from . import ml_classification as ml
 
 
 def run(
@@ -26,7 +27,6 @@ def run(
     gwtc1_path: str | Path,
     processed_dir: str | Path = "data/processed",
     results_dir: str | Path = "results",
-    with_ml: bool = False,
     seed: int = sm.SEED,
     n_mc: int = 20000,
     n_boot: int = 10000,
@@ -58,10 +58,6 @@ def run(
     out["magic_corr"] = io.save_table(corr, tables / "table_magic_spearman.csv", index=True)
     out["table1_paper"] = io.save_table(paper, tables / "table1_magic_paper.csv")
     out["table1_tex"] = sm.df_to_latex_tabular(paper, tables / "table1_magic_paper.tex")
-    if with_ml:
-        out["magic_classifier"] = io.save_table(
-            sm.train_baseline_classifiers(magic, seed=seed), tables / "table_magic_classifier.csv"
-        )
 
     print("[3/4] GWTC-1: load, clean, derived masses, correlations")
     gw_raw = io.load_gwtc1(gwtc1_path)
@@ -85,6 +81,12 @@ def run(
     rho_text = rf"Spearman $\rho$ = {first['spearman_rho']:.2f}, n = {int(first['n'])}"
     out["fig2"] = plots.plot_gwtc1_masses(gw_summary, figures / "fig2_gwtc1_masses_snr.pdf", rho_text)
 
+    print('[5/5] MAGIC: classification (KNN, tree)')
+    met, thr, imp = ml.final_models(magic)
+    out['classifier_metrics'] = io.save_table(met, tables / 'table_magic_classifier_metrics.csv')
+    out['threshold_sweep'] = io.save_table(thr, tables / 'table_magic_threshold_sweep.csv')
+    out['feature_importance'] = io.save_table(imp, tables / 'table_magic_feature_importance.csv')
+
     print("Done. Files written:")
     for name, path in out.items():
         print(f"   {name:18s} {path}")
@@ -97,13 +99,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--gwtc1", default="data/GWTC-1-confident.csv", help="GWTC-1 confident-events csv")
     ap.add_argument("--processed-dir", default="data/processed")
     ap.add_argument("--results-dir", default="results")
-    ap.add_argument("--with-ml", action="store_true", help="also train the two baseline classifiers")
     ap.add_argument("--seed", type=int, default=sm.SEED)
     args = ap.parse_args(argv)
     for label, p in (("MAGIC", args.magic), ("GWTC-1", args.gwtc1)):
         if not Path(p).exists():
             raise SystemExit(f"{label} file not found: {p}. Put the data into data/ or pass the path.")
-    run(args.magic, args.gwtc1, args.processed_dir, args.results_dir, args.with_ml, args.seed)
+    run(args.magic, args.gwtc1, args.processed_dir, args.results_dir, args.seed)
 
 
 if __name__ == "__main__":
