@@ -272,13 +272,6 @@ def test_spearman_bootstrap_independent_data_has_large_p():
     assert res["p_perm"] > 0.01
 
 
-def test_baseline_classifiers_learn_the_synthetic_signal():
-    clean, _ = io.clean_magic(make_magic_df(1500, seed=9))
-    t = sm.train_baseline_classifiers(clean, seed=42).set_index("model")
-    assert (t["roc_auc"] > 0.8).all()
-    assert (t["TP"] + t["FP"] + t["FN"] + t["TN"] == t["n_test"]).all()
-
-
 def test_latex_table_escapes_underscores(tmp_path):
     df = pd.DataFrame({"a_b": ["x_y", "z"], "c": [1, 2]})
     path = sm.df_to_latex_tabular(df, tmp_path / "t.tex")
@@ -318,10 +311,10 @@ def test_pipeline_end_to_end_creates_all_outputs(tmp_path):
     make_gwtc_raw().to_csv(gw_csv, index=False)
 
     out = tp.run(magic_csv, gw_csv, processed_dir=tmp_path / "processed",
-                 results_dir=tmp_path / "results", with_ml=True, n_mc=2000, n_boot=500)
+                 results_dir=tmp_path / "results", n_mc=2000, n_boot=500)
 
     for key in ("magic_clean", "gwtc1_clean", "table1", "table2", "magic_mannwhitney",
-                "magic_normality", "magic_classifier", "gwtc1_corr", "table1_tex",
+                "magic_normality", "gwtc1_corr", "table1_tex",
                 "table2_tex", "fig1", "fig2", "figS1", "figS2"):
         assert out[key].exists() and out[key].stat().st_size > 0, key
 

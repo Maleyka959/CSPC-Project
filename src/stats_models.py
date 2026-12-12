@@ -361,62 +361,6 @@ def gwtc1_correlations(summary: pd.DataFrame, n_boot: int = 10000, seed: int = S
 
 
 # --------------------------------------------------------------------------
-# MAGIC: optional baseline classifiers (the team has not decided on ML yet)
-# --------------------------------------------------------------------------
-def train_baseline_classifiers(
-    df: pd.DataFrame,
-    features: list[str] = MAGIC_FEATURES,
-    seed: int = SEED,
-    test_size: float = 0.2,
-) -> pd.DataFrame:
-    """Two simple, readable baselines: scaled logistic regression and a tree.
-
-    Workflow as in PW4: stratified split with a fixed ``random_state``; the
-    scaler lives inside the pipeline so it learns its mean/std on the
-    training rows only; hyperparameters are fixed in advance and the test
-    set is used once, for scoring. Gamma is the positive class.
-    ``strength``-like leakage is avoided: the label never enters the inputs,
-    and duplicates were removed before the split.
-    """
-    from sklearn.linear_model import LogisticRegression
-    from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
-                                 precision_score, recall_score, roc_auc_score)
-    from sklearn.model_selection import train_test_split
-    from sklearn.pipeline import make_pipeline
-    from sklearn.preprocessing import StandardScaler
-    from sklearn.tree import DecisionTreeClassifier
-
-    X = df[features]
-    y = (df[MAGIC_CLASS] == "g").astype(int)
-    X_tr, X_te, y_tr, y_te = train_test_split(
-        X, y, test_size=test_size, random_state=seed, stratify=y
-    )
-    models = {
-        "logistic_regression": make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
-        "decision_tree": DecisionTreeClassifier(
-            criterion="entropy", max_depth=6, min_samples_leaf=20, random_state=seed
-        ),
-    }
-    rows = []
-    for name, model in models.items():
-        model.fit(X_tr, y_tr)
-        pred = model.predict(X_te)
-        proba = model.predict_proba(X_te)[:, 1]
-        tn, fp, fn, tp = confusion_matrix(y_te, pred).ravel()
-        rows.append({
-            "model": name,
-            "n_train": len(X_tr), "n_test": len(X_te),
-            "train_accuracy": accuracy_score(y_tr, model.predict(X_tr)),
-            "test_accuracy": accuracy_score(y_te, pred),
-            "roc_auc": roc_auc_score(y_te, proba),
-            "precision": precision_score(y_te, pred),
-            "recall": recall_score(y_te, pred),
-            "f1": f1_score(y_te, pred),
-            "TP": int(tp), "FP": int(fp), "FN": int(fn), "TN": int(tn),
-        })
-    return pd.DataFrame(rows)
-
-
 # --------------------------------------------------------------------------
 # Paper-ready tables
 # --------------------------------------------------------------------------
