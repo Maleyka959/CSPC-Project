@@ -14,7 +14,7 @@ if __name__ == "__main__":
     h_signal, _ = flt(h1, h_fs, w)
     l_signal, _ = flt(l1, l_fs, w)
 
-    df = pd.read_csv("results/metrics.csv")
+    df = pd.read_csv("results/tables/metrics.csv")
     dt = float(df["dt_ms"].iloc[0])
     lag = int(round((dt / 1000.0) * h_fs))
     l_shift = -np.roll(l_signal, lag)
