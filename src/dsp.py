@@ -50,6 +50,6 @@ if __name__ == "__main__":
     h_snr = np.max(h_env[start:end]) / np.median(h_env)
     l_snr = np.max(l_env[start:end]) / np.median(l_env)
 
-    pd.DataFrame([{"dt_ms": dt, "h_snr": h_snr, "l_snr": l_snr}]).to_csv("results/metrics.csv", index = False)
+    pd.DataFrame([{"dt_ms": dt, "h_snr": h_snr, "l_snr": l_snr}]).to_csv("results/tables/metrics.csv", index = False)
 
 
