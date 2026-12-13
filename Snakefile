@@ -24,7 +24,7 @@ rule all:
         "results/figures/fig1_magic_distributions.pdf",
         "results/figures/fig2_gwtc1_masses_snr.pdf",
         # Participant 2 outputs
-        "results/metrics.csv",
+        "results/tables/metrics.csv",
         "results/chirp.wav",
         "results/figures/waveforms.png",
         "results/figures/spectrogram.png",
@@ -60,7 +60,7 @@ rule dsp:
         l1=L1_RAW,
         script="src/dsp.py",
     output:
-        "results/metrics.csv",
+        "results/tables/metrics.csv",
     shell:
         "python src/dsp.py"
 
@@ -79,7 +79,7 @@ rule plots:
     input:
         h1=H1_RAW,
         l1=L1_RAW,
-        metrics="results/metrics.csv",
+        metrics="results/tables/metrics.csv",
         dsp="src/dsp.py",
         script="src/plot.py",
     output:
