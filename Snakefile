@@ -1,11 +1,14 @@
-# Snakemake rules of Participant 1 (tabular data).
-# Run everything with:  snakemake --cores 1
+# Combined Snakemake pipeline (Participant 1 + Participant 2)
+# Run everything with: snakemake --cores 1
 
 MAGIC_RAW = "data/telescope_data.csv"
 GWTC1_RAW = "data/GWTC-1-confident.csv"
+H1_RAW = "data/H-H1_LOSC_4_V2-1126259446-32.hdf5"
+L1_RAW = "data/L-L1_LOSC_4_V2-1126259446-32.hdf5"
 
 rule all:
     input:
+        # Participant 1 outputs
         "data/processed/magic_clean.csv",
         "data/processed/gwtc1_clean.csv",
         "results/tables/table1_magic_summary.csv",
@@ -20,6 +23,11 @@ rule all:
         "results/tables/table_magic_feature_importance.csv",
         "results/figures/fig1_magic_distributions.pdf",
         "results/figures/fig2_gwtc1_masses_snr.pdf",
+        # Participant 2 outputs
+        "results/metrics.csv",
+        "results/chirp.wav",
+        "results/figures/waveforms.png",
+        "results/figures/spectrogram.png",
 
 rule tabular:
     input:
@@ -45,3 +53,37 @@ rule tabular:
         "results/figures/fig2_gwtc1_masses_snr.pdf",
     shell:
         "python -m src.tabular_pipeline --magic {input.magic} --gwtc1 {input.gwtc1}"
+
+rule dsp:
+    input:
+        h1=H1_RAW,
+        l1=L1_RAW,
+        script="src/dsp.py",
+    output:
+        "results/metrics.csv",
+    shell:
+        "python src/dsp.py"
+
+rule sonify:
+    input:
+        h1=H1_RAW,
+        l1=L1_RAW,
+        dsp="src/dsp.py",
+        script="src/sonify.py",
+    output:
+        "results/chirp.wav",
+    shell:
+        "python src/sonify.py"
+
+rule plots:
+    input:
+        h1=H1_RAW,
+        l1=L1_RAW,
+        metrics="results/metrics.csv",
+        dsp="src/dsp.py",
+        script="src/plot.py",
+    output:
+        "results/figures/waveforms.png",
+        "results/figures/spectrogram.png",
+    shell:
+        "python src/plot.py"
