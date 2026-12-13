@@ -15,13 +15,15 @@ def load(path):
         fs = 1/dt
         return strain, fs
 
-def flt(x, fs, w):
-    b, a = butter(4, [35.0, 350.0], btype="band", fs=fs)
-    x = (x - np.mean(x)) * tukey(len(x), alpha = 0.1)
+def flt(x, fs, w, low=35.0, high=350.0):
+    if low <= 0 or low >= high or high >= fs / 2:
+        raise ValueError
+    b, a = butter(4, [low, high], btype="band", fs=fs)
+    x = (x - np.mean(x)) * tukey(len(x), alpha=0.1)
     clean = filtfilt(b, a, x)
     env = np.convolve(np.abs(clean), np.ones(w) / w, mode="same")
 
-    return clean, env        
+    return clean, env      
 
 if __name__ == "__main__":    
     path = "data/H-H1_LOSC_4_V2-1126259446-32.hdf5"
